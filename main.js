@@ -183,7 +183,7 @@ const DATA = String.raw`
 矩阵 ;; 列向量 ;; column vector 向量 ;; \begin{pmatrix} x_1 \\ x_2 \\ x_3 \end{pmatrix} ;; Column vector
 矩阵 ;; 增广矩阵 ;; augmented matrix array ;; \left[\begin{array}{cc|c} 1 & 2 & 3 \\ 4 & 5 & 6 \end{array}\right] ;; Augmented matrix
 结构 ;; 分段函数 ;; cases piecewise 分情况 ;; f(x) = \begin{cases} x & x \ge 0 \\ -x & x < 0 \end{cases} ;; Piecewise function
-结构 ;; 方程组 ;; system of equations cases ;; \begin{cases} x + y = 1 \\ x - y = 0 \end{cases} ;; System of equations
+结构 ;; 方程组 联立方程 ;; system of equations cases aligned 等号对齐 大括号 ;; \left\{ \begin{aligned} x + y &= 1 \\ x - y &= 0 \end{aligned} \right. ;; System of equations
 结构 ;; 多行对齐 ;; aligned align 等号对齐 推导 ;; \begin{aligned} a &= b + c \\ &= d \end{aligned} ;; Aligned equations
 结构 ;; 公式编号 ;; tag number 编号 ;; E = mc^2 \tag{1} ;; Equation tag
 点 ;; 居中省略号 ;; cdots dots ellipsis ;; a_1 + \cdots + a_n ;; Centered dots
@@ -1664,8 +1664,14 @@ function findEnvEnd(tex, name, from) {
   return -1;
 }
 
+// A cell like `&= 1` in aligned starts with the alignment relation; the stop
+// should cover only `1` so Tab doesn't select (and overwrite) the `=`.
+const LEADING_RELATION = /^(?:=|<|>|\\(?:leq?|geq?|neq?|approx|equiv|sim|simeq|cong|propto)(?![A-Za-z]))\s*/;
+
 function pushTrimmed(tex, from, to, stops) {
   while (from < to && /\s/.test(tex[from])) from++;
+  const rel = tex.slice(from, to).match(LEADING_RELATION);
+  if (rel) from += rel[0].length;
   while (to > from && /\s/.test(tex[to - 1])) to--;
   if (to > from) stops.push([from, to]);
 }
