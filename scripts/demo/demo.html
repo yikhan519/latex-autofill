@@ -1,0 +1,455 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>LaTeX Autofill demo</title>
+<!-- Rendered frame by frame by record.js. Fonts and KaTeX CSS are injected there. -->
+<style>
+  :root {
+    --bg-1: #eef1ff;
+    --bg-2: #f7f0ff;
+    --win: #ffffff;
+    --win-border: rgba(30, 27, 75, 0.08);
+    --chrome: #f6f6f9;
+    --text: #1f2330;
+    --muted: #6b7180;
+    --faint: #a3a8b5;
+    --accent: #7c5cff;
+    --accent-rgb: 124, 92, 255;
+    --cmd: #7c3aed;
+    --brace: #9aa0ad;
+    --num: #0e7c86;
+    --dollar: #b39ddb;
+    --sel: rgba(124, 92, 255, 0.30);
+    /* Same tokens as the plugin's light theme in styles.css */
+    --lookup-match: #1858c7;
+    --lookup-selected: #d3e4fb;
+    --lookup-selected-text: #1c2836;
+    --lookup-muted: #667085;
+    --sans: "Inter", "Noto Sans SC", system-ui, sans-serif;
+    --cjk: "Noto Sans SC", "Inter", sans-serif;
+    --mono: "JetBrains Mono", "Noto Sans SC", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    width: 960px; height: 680px; overflow: hidden;
+    font-family: var(--sans);
+    color: var(--text);
+    background:
+      radial-gradient(520px 360px at 8% 0%, rgba(124, 92, 255, 0.16), transparent 70%),
+      radial-gradient(520px 380px at 100% 100%, rgba(56, 189, 248, 0.14), transparent 70%),
+      linear-gradient(135deg, var(--bg-1), var(--bg-2));
+    -webkit-font-smoothing: antialiased;
+  }
+  body.zh { --sans: "Noto Sans SC", "Inter", sans-serif; }
+
+  /* Caption above the window */
+  #caption {
+    position: absolute; left: 0; right: 0; top: 18px; height: 34px;
+    display: flex; justify-content: center;
+  }
+  .pill {
+    position: absolute; display: inline-flex; align-items: center; gap: 10px;
+    height: 34px; padding: 0 16px 0 6px; border-radius: 17px;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(124, 92, 255, 0.18);
+    box-shadow: 0 6px 18px rgba(60, 40, 160, 0.10);
+    font-size: 15px; font-weight: 600; color: #2b2550; white-space: nowrap;
+  }
+  .pill .num {
+    width: 24px; height: 24px; border-radius: 12px;
+    background: linear-gradient(135deg, #8b6cff, #5b8cff);
+    color: #fff; font: 700 13px/24px var(--sans); text-align: center;
+  }
+  .pill .brand { color: var(--accent); }
+
+  /* Window */
+  #win {
+    position: absolute; left: 50px; top: 66px; width: 860px; height: 590px;
+    background: var(--win); border-radius: 14px; overflow: hidden;
+    border: 1px solid var(--win-border);
+    box-shadow: 0 30px 60px -20px rgba(40, 30, 110, 0.28), 0 10px 24px rgba(40, 30, 110, 0.08);
+  }
+  #bar {
+    height: 38px; background: var(--chrome); border-bottom: 1px solid #ececf2;
+    display: flex; align-items: center; padding: 0 14px; gap: 8px; position: relative;
+  }
+  .dot { width: 12px; height: 12px; border-radius: 6px; }
+  #bar .title {
+    position: absolute; left: 0; right: 0; text-align: center;
+    font-size: 13px; color: var(--muted); font-weight: 500;
+  }
+  #bar .title b { color: var(--text); font-weight: 600; }
+  #page { position: relative; padding: 30px 64px 0; height: 550px; }
+  h1 { margin: 0 0 10px; font-size: 27px; font-weight: 700; letter-spacing: -0.01em; }
+  .para { font-size: 16px; color: #4a5060; margin: 0 0 18px; }
+
+  /* Source view of the $$ block */
+  #src { position: relative; font-family: var(--mono); font-size: 18px; line-height: 34px; }
+  .ln { position: relative; white-space: pre; height: 34px; }
+  .dl { color: var(--dollar); }
+  .t-cmd { color: var(--cmd); }
+  .t-br { color: var(--brace); }
+  .t-num { color: var(--num); }
+  .t-cjk { font-family: var(--cjk); }
+  .selbg { background: var(--sel); border-radius: 3px; }
+  .stop {
+    border-bottom: 2px dashed var(--accent);
+    background: rgba(var(--accent-rgb), 0.10); border-radius: 3px;
+  }
+  .stop.selbg { background: var(--sel); }
+  .caret {
+    display: inline-block; width: 2px; height: 24px; margin: 0 -1px;
+    background: var(--accent); vertical-align: -5px; border-radius: 1px;
+  }
+  .flash { border-radius: 3px; }
+
+  /* Rendered view of the block */
+  #rendered {
+    position: absolute; left: 64px; right: 64px;
+    display: flex; justify-content: center; align-items: center;
+    font-size: 21px; color: var(--text);
+  }
+  #rendered .katex-display { margin: 0; }
+
+  /* Popup: mirrors .latex-lookup-suggest in styles.css, scaled up a little */
+  .popup {
+    position: absolute; width: 600px; border-radius: 9px; overflow: hidden;
+    background: #fff; border: 1px solid #e3e3ea;
+    box-shadow: 0 14px 34px rgba(30, 30, 70, 0.16), 0 2px 6px rgba(30, 30, 70, 0.06);
+    font-family: var(--sans); transform-origin: 20px 0;
+  }
+  .rows { position: relative; padding: 3px 0; }
+  .hl { position: absolute; left: 0; right: 0; height: 30px; background: var(--lookup-selected); }
+  .row {
+    position: relative; display: flex; align-items: center; gap: 9px;
+    height: 30px; padding: 0 14px 0 10px; font-size: 15px;
+  }
+  .icon {
+    flex: 0 0 17px; width: 17px; height: 17px; border: 1.5px solid #3c9a72; border-radius: 50%;
+    color: #3c9a72; display: flex; align-items: center; justify-content: center;
+    font: italic 700 11px/1 Georgia, "Times New Roman", serif;
+  }
+  .name { white-space: nowrap; flex-shrink: 0; }
+  .en { white-space: nowrap; opacity: 0.8; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+  .cat { color: var(--lookup-muted); font-size: 12.5px; white-space: nowrap; flex-shrink: 0; }
+  .code {
+    margin-left: auto; color: var(--lookup-muted); font: 12.5px var(--mono);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 20 48%; text-align: right;
+  }
+  .m { color: var(--lookup-match); font-weight: 650; }
+  .row.sel .name, .row.sel .en, .row.sel .m { color: var(--lookup-selected-text); }
+  .row.sel .m { font-weight: 700; }
+  .row.sel .cat, .row.sel .code { color: var(--lookup-selected-text); opacity: 0.75; }
+  .instr {
+    padding: 6px 14px 7px; border-top: 1px solid #ececf2; background: #f7f7fa;
+    color: var(--muted); font-size: 12.5px; text-align: center; white-space: nowrap;
+  }
+  .instr b { color: var(--accent); font-weight: 600; margin-right: 4px; }
+  .instr span { margin-right: 14px; }
+
+  /* Key overlay */
+  #keys { position: absolute; right: 22px; bottom: 18px; display: flex; gap: 8px; }
+  .key {
+    min-width: 44px; height: 38px; padding: 0 12px; border-radius: 9px;
+    background: linear-gradient(#ffffff, #f1f1f6); border: 1px solid #d9d9e3;
+    box-shadow: 0 3px 0 #d2d2de, 0 8px 16px rgba(40, 30, 110, 0.12);
+    font: 600 16px/36px var(--sans); color: #3a3f4e; text-align: center;
+  }
+</style>
+</head>
+<body>
+<div id="caption"></div>
+<div id="win">
+  <div id="bar">
+    <span class="dot" style="background:#ff5f57"></span>
+    <span class="dot" style="background:#febc2e"></span>
+    <span class="dot" style="background:#28c840"></span>
+    <div class="title" id="file"></div>
+  </div>
+  <div id="page">
+    <h1 id="h1"></h1>
+    <p class="para" id="para"></p>
+    <div id="src"></div>
+    <div id="rendered"></div>
+  </div>
+  <div id="keys"></div>
+</div>
+<script>
+// ---------- helpers ----------
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const easeOut = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const HAN = "\\u3400-\\u9fff";
+const WORD = new RegExp(`(?:^|[^A-Za-z${HAN}\\\\])([${HAN}]+|[A-Za-z]{3,})$`);
+
+let CFG = null;
+let SNAPS = [];
+let DURATION = 0;
+
+// ---------- simulation: script -> timestamped editor states ----------
+function simulate(cfg) {
+  const s = {
+    lines: [""], cur: 0, col: 0, sel: null, snip: null, popup: null,
+    lastPopup: null, popupAt: -1, popupClosedAt: -1, selAt: -1, prevSel: 0,
+    editAt: -1, key: null, keyAt: -1, caption: null, prevCaption: null, captionAt: -1,
+    rendered: false, renderedAt: -1, flash: null,
+  };
+  const snaps = [];
+  let t = 0;
+  const push = () => snaps.push({ t, s: clone(s) });
+
+  function shift(pos, from, to, len) {
+    if (pos >= to) return pos - (to - from) + len;
+    if (pos > from) return from + len;
+    return pos;
+  }
+  function edit(from, to, text) {
+    const line = s.lines[s.cur];
+    s.lines[s.cur] = line.slice(0, from) + text + line.slice(to);
+    if (s.snip) {
+      s.snip.stops = s.snip.stops.map(([a, b], i) =>
+        i === s.snip.index ? [a, shift(b, from, to, text.length)]
+          : [shift(a, from, to, text.length), shift(b, from, to, text.length)]);
+      s.snip.exit = shift(s.snip.exit, from, to, text.length);
+    }
+    s.col = from + text.length;
+    s.sel = null;
+    s.editAt = t;
+  }
+  function closePopup() {
+    if (s.popup) { s.lastPopup = s.popup; s.popupClosedAt = t; }
+    s.popup = null;
+  }
+  function updatePopup() {
+    const before = s.lines[s.cur].slice(0, s.col);
+    const m = WORD.exec(before);
+    const items = m && cfg.results[m[1]];
+    if (!items || !items.length) { closePopup(); return; }
+    if (!s.popup) { s.popupAt = t; s.prevSel = 0; s.selAt = -1; }
+    s.popup = { query: m[1], from: s.col - m[1].length, items, sel: 0 };
+  }
+  function selectStop() {
+    const [a, b] = s.snip.stops[s.snip.index];
+    s.sel = [a, b]; s.col = b;
+  }
+  function press(key) { s.key = key; s.keyAt = t; }
+
+  for (const step of cfg.script) {
+    if (step.caption !== undefined) {
+      s.prevCaption = s.caption; s.caption = step.caption; s.captionAt = t; push();
+    } else if (step.type !== undefined) {
+      for (const ch of step.type) {
+        const [a, b] = s.sel || [s.col, s.col];
+        edit(a, b, ch);
+        updatePopup();
+        push();
+        t += step.cps || 120;
+      }
+    } else if (step.key) {
+      press(step.key);
+      if (step.key === "↓" && s.popup) {
+        s.prevSel = s.popup.sel; s.popup.sel = Math.min(s.popup.sel + 1, s.popup.items.length - 1); s.selAt = t;
+      } else if ((step.key === "↵" || step.key === "Tab") && s.popup) {
+        const item = s.popup.items[s.popup.sel];
+        const from = s.popup.from;
+        closePopup();
+        s.snip = null;
+        edit(from, s.col, item.tex);
+        s.flash = { line: s.cur, from, to: from + item.tex.length, at: t };
+        if (item.stops.length) {
+          s.snip = { stops: item.stops.map(([a, b]) => [a + from, b + from]), exit: item.exit + from, index: 0 };
+          selectStop();
+        } else s.col = from + item.exit;
+      } else if (step.key === "Tab" && s.snip) {
+        s.snip.index++;
+        if (s.snip.index < s.snip.stops.length) selectStop();
+        else { s.col = s.snip.exit; s.sel = null; s.snip = null; }
+      } else if (step.key === "↵") {
+        s.snip = null; s.sel = null;
+        s.lines.splice(s.cur + 1, 0, ""); s.cur++; s.col = 0;
+      }
+      s.editAt = t;
+      push();
+    } else if (step.render) {
+      closePopup(); s.rendered = true; s.renderedAt = t; push();
+    }
+    if (step.wait) t += step.wait;
+  }
+  push();
+  return { snaps, duration: t };
+}
+
+// ---------- drawing ----------
+function tokenize(text) {
+  // Light syntax colouring in the spirit of Obsidian's source mode.
+  const out = [];
+  const re = /(\\[A-Za-z]+|\\.|[{}^_&]|[0-9]+|[㐀-鿿]+|[^\\{}^_&0-9㐀-鿿]+)/g;
+  let m;
+  while ((m = re.exec(text))) {
+    const v = m[0];
+    let cls = "";
+    if (v[0] === "\\") cls = "t-cmd";
+    else if (/^[{}^_&]$/.test(v)) cls = "t-br";
+    else if (/^[0-9]/.test(v)) cls = "t-num";
+    else if (/^[㐀-鿿]/.test(v)) cls = "t-cjk";
+    out.push({ v, cls, from: m.index });
+  }
+  return out;
+}
+
+// Paints one source line: tokens + selection + placeholder stops + caret + flash.
+function lineHTML(text, opts) {
+  const marks = new Array(text.length + 1).fill(null).map(() => ({}));
+  if (opts.sel) for (let i = opts.sel[0]; i < opts.sel[1]; i++) marks[i].sel = 1;
+  for (const [a, b] of opts.stops || []) for (let i = a; i < b; i++) marks[i].stop = 1;
+  if (opts.flash) for (let i = opts.flash.from; i < opts.flash.to; i++) marks[i].flash = 1;
+  let html = "";
+  const toks = tokenize(text);
+  for (const tok of toks) {
+    for (let k = 0; k < tok.v.length; k++) {
+      const i = tok.from + k;
+      if (opts.caret === i) html += '<span class="caret"></span>';
+      if (opts.anchor === i) html += '<span id="anchor"></span>';
+      const c = [tok.cls];
+      if (marks[i].stop) c.push("stop");
+      if (marks[i].sel) c.push("selbg");
+      let style = "";
+      if (marks[i].flash && opts.flashA > 0 && !marks[i].sel) style = ` style="background:rgba(124,92,255,${(0.16 * opts.flashA).toFixed(3)})"`;
+      html += `<span class="${c.join(" ")}"${style}>${esc(tok.v[k])}</span>`;
+    }
+  }
+  if (opts.caret === text.length) html += '<span class="caret"></span>';
+  if (opts.anchor === text.length) html += '<span id="anchor"></span>';
+  return html || "&#8203;";
+}
+
+function highlight(text, query) {
+  if (!query) return esc(text);
+  const q = query.toLowerCase();
+  const lc = text.toLowerCase();
+  let out = "", i = 0;
+  while (i < text.length) {
+    const j = lc.indexOf(q, i);
+    if (j < 0) { out += esc(text.slice(i)); break; }
+    out += esc(text.slice(i, j)) + `<span class="m">${esc(text.slice(j, j + q.length))}</span>`;
+    i = j + q.length;
+  }
+  return out;
+}
+
+function popupHTML(p, t, s) {
+  const L = CFG.labels;
+  const k = s.selAt >= 0 ? easeOut((t - s.selAt) / 110) : 1;
+  const top = 3 + 30 * (s.prevSel + (p.sel - s.prevSel) * k);
+  let rows = `<div class="hl" style="top:${top}px"></div>`;
+  p.items.forEach((e, i) => {
+    const prim = CFG.lang === "en" ? e.en : e.name;
+    const sec = CFG.lang === "en" ? e.name : e.en;
+    const cat = CFG.lang === "en" ? (CFG.catEn[e.cat] || e.cat) : e.cat;
+    rows += `<div class="row${i === p.sel ? " sel" : ""}"><div class="icon">i</div>` +
+      `<span class="name">${highlight(prim, p.query)}</span>` +
+      (sec && sec !== prim ? `<span class="en">${highlight(sec, p.query)}</span>` : "") +
+      `<span class="cat">${highlight(cat, p.query)}</span>` +
+      `<span class="code">${highlight(e.tex.replace(/\s*\n\s*/g, " "), p.query)}</span></div>`;
+  });
+  return `<div class="rows">${rows}</div><div class="instr">` +
+    `<span><b>↵ / Tab</b>${L.insert}</span><span><b>↑↓</b>${L.select}</span><span style="margin:0"><b>esc</b>${L.close}</span></div>`;
+}
+
+function setup(cfg) {
+  CFG = cfg;
+  document.body.className = cfg.lang;
+  document.getElementById("file").innerHTML = cfg.file;
+  document.getElementById("h1").textContent = cfg.title;
+  document.getElementById("para").textContent = cfg.para;
+  const r = simulate(cfg);
+  SNAPS = r.snaps; DURATION = r.duration;
+  return DURATION;
+}
+
+function renderAt(t) {
+  let s = SNAPS[0].s;
+  for (const sn of SNAPS) { if (sn.t <= t) s = sn.s; else break; }
+
+  // Caption
+  const cap = document.getElementById("caption");
+  const ck = s.captionAt >= 0 ? easeOut((t - s.captionAt) / 260) : 1;
+  let capHTML = "";
+  const pill = (c, op, dy) => c ? `<div class="pill" style="opacity:${op};transform:translateY(${dy}px)">` +
+    (c.n ? `<span class="num">${c.n}</span>` : `<span class="num">Σ</span>`) + `${c.text}</div>` : "";
+  if (ck < 1) capHTML += pill(s.prevCaption, 1 - ck, -8 * ck);
+  capHTML += pill(s.caption, ck, 8 * (1 - ck));
+  cap.innerHTML = capHTML;
+
+  // Source vs rendered
+  const src = document.getElementById("src");
+  const rendered = document.getElementById("rendered");
+  const rk = s.rendered ? easeOut((t - s.renderedAt) / 380) : 0;
+  const blink = (t - s.editAt) < 450 || Math.floor((t - s.editAt) / 520) % 2 === 1;
+  const flashA = s.flash ? 1 - clamp((t - s.flash.at) / 700) : 0;
+  let html = `<div class="ln dl">$$</div>`;
+  s.lines.forEach((text, i) => {
+    const active = i === s.cur && !s.rendered;
+    html += `<div class="ln">${lineHTML(text, {
+      sel: active ? s.sel : null,
+      stops: active && s.snip ? s.snip.stops.slice(s.snip.index) : [],
+      caret: active && !s.sel && blink ? s.col : -1,
+      anchor: active && s.popup ? s.popup.from : (active && s.lastPopup ? s.lastPopup.from : -1),
+      flash: s.flash && s.flash.line === i ? s.flash : null,
+      flashA,
+    })}</div>`;
+  });
+  html += `<div class="ln dl">$$</div>`;
+  src.innerHTML = html;
+  src.style.opacity = String(1 - rk);
+  if (s.rendered) {
+    if (!rendered.dataset.done) {
+      rendered.innerHTML = katex.renderToString(CFG.final, { displayMode: true, throwOnError: false });
+      rendered.dataset.done = "1";
+    }
+    rendered.style.top = (src.offsetTop + 6) + "px";
+    rendered.style.opacity = String(rk);
+    rendered.style.transform = `scale(${0.97 + 0.03 * rk})`;
+  } else {
+    rendered.innerHTML = ""; delete rendered.dataset.done; rendered.style.opacity = "0";
+  }
+
+  // Popup (fades in, quick fade out)
+  document.querySelectorAll(".popup").forEach((el) => el.remove());
+  let p = s.popup, op = 0, dy = 0, sc = 1;
+  if (p) { const k = easeOut((t - s.popupAt) / 150); op = k; dy = -6 * (1 - k); sc = 0.98 + 0.02 * k; }
+  else if (s.lastPopup && t - s.popupClosedAt < 90) { p = s.lastPopup; op = 1 - (t - s.popupClosedAt) / 90; }
+  const anchor = document.getElementById("anchor");
+  if (p && anchor && op > 0) {
+    const page = document.getElementById("page");
+    const el = document.createElement("div");
+    el.className = "popup";
+    el.innerHTML = popupHTML(p, t, s);
+    page.appendChild(el);
+    const pr = page.getBoundingClientRect();
+    const ar = anchor.getBoundingClientRect();
+    let left = ar.left - pr.left - 12;
+    left = Math.min(left, page.clientWidth - 600 - 24);
+    el.style.left = left + "px";
+    let top = ar.top - pr.top + 30;
+    if (top + el.offsetHeight > page.clientHeight - 10) top = ar.top - pr.top - el.offsetHeight - 6;
+    el.style.top = top + "px";
+    el.style.opacity = String(op);
+    el.style.transform = `translateY(${dy}px) scale(${sc})`;
+  }
+
+  // Key overlay
+  const keys = document.getElementById("keys");
+  const age = t - s.keyAt;
+  if (s.key && age < 650) {
+    const pop = age < 90 ? 0.92 + 0.08 * easeOut(age / 90) : 1;
+    const fade = age > 450 ? 1 - (age - 450) / 200 : 1;
+    keys.innerHTML = `<div class="key" style="transform:scale(${pop}) translateY(${age < 90 ? 2 : 0}px);opacity:${fade}">${s.key === "↵" ? "↵ Enter" : s.key}</div>`;
+  } else keys.innerHTML = "";
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "latex-autofill-demo",
+  "private": true,
+  "description": "Renders docs/demo.gif and docs/demo-en.gif. See record.js.",
+  "scripts": {
+    "record": "node record.js"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "5.1.0",
+    "@fontsource/jetbrains-mono": "5.1.0",
+    "@fontsource/noto-sans-sc": "5.1.0",
+    "katex": "0.16.11",
+    "playwright": "^1.40.0"
+  }
+}
