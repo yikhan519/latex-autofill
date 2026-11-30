@@ -6,7 +6,7 @@
 按意思搜公式，中文英文都行，插入后用 `Tab` 在参数间跳。
 
 [![Obsidian Community Plugins](https://img.shields.io/badge/Obsidian-Community%20Plugins-483699?logo=obsidian&logoColor=white)](https://community.obsidian.md/plugins/latex-autofill)
-[![Downloads](https://img.shields.io/badge/dynamic/json?color=2ea44f&label=downloads&query=%24%5B%22latex-autofill%22%5D.downloads&url=https%3A%2F%2Fraw.githubusercontent.com%2Fobsidianmd%2Fobsidian-releases%2Fmaster%2Fcommunity-plugin-stats.json)](https://community.obsidian.md/plugins/latex-autofill)
+[![Downloads](https://img.shields.io/github/downloads/yikhan519/latex-autofill/total?color=2ea44f&label=downloads&logo=github)](https://github.com/yikhan519/latex-autofill/releases)
 [![GitHub stars](https://img.shields.io/github/stars/yikhan519/latex-autofill?style=flat&logo=github)](https://github.com/yikhan519/latex-autofill/stargazers)
 [![License: MIT](https://img.shields.io/github/license/yikhan519/latex-autofill)](LICENSE)
 
